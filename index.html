@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Giriş</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #111; color: #eee; padding: 24px; }
+    body { font-family: system-ui, sans-serif; background: #121212; color: #fff; padding: 24px; }
     button { padding: 12px 18px; font-size: 16px; cursor: pointer; }
     pre { background: #1d1d1d; padding: 12px; border-radius: 8px; overflow: auto; }
   </style>
 </head>
 <body>
-  <h3>Google ile Giriş Testi</h3>
-  <button id="login">Google ile Giriş Yap</button>
-  <button id="logout" style="display:none;">Çıkış Yap</button>
-  <pre id="status">Bekleniyor...</pre>
+  <h3>Google Sign-In Test</h3>
+  <button id="login">Sign in with Google</button>
+  <button id="logout" style="display:none;">Sign out</button>
+  <pre id="status">Waiting...</pre>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -39,24 +39,25 @@
       try {
         await signInWithPopup(auth, provider);
       } catch (e) {
-        statusEl.textContent = "Hata: " + e.message;
+        statusEl.textContent = "Error: " + e.message;
       }
     };
 
-    logoutBtn.onclick = () => signOut(auth);
+    logoutBtn.onclick = async () => {
+      await signOut(auth);
+    };
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        statusEl.textContent = "Giriş yapıldı: " + user.email;
         loginBtn.style.display = "none";
         logoutBtn.style.display = "inline-block";
+        statusEl.textContent = "Signed in: " + (user.email || user.uid);
       } else {
-        statusEl.textContent = "Çıkışlı";
         loginBtn.style.display = "inline-block";
         logoutBtn.style.display = "none";
+        statusEl.textContent = "Signed out / Waiting...";
       }
     });
   </script>
 </body>
 </html>
-
