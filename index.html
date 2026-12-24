@@ -3,59 +3,79 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Login</title>
+  <title>Meteor AI</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #121212; color: #fff; padding: 24px; }
-    button { padding: 12px 18px; font-size: 16px; cursor: pointer; }
-    pre { background: #1d1d1d; padding: 12px; border-radius: 8px; overflow: auto; }
+    body { font-family: system-ui, sans-serif; background: #0f1115; color: #e6e8ec; margin: 0; padding: 20px; }
+    .box { max-width: 720px; margin: 0 auto; background: #171a21; padding: 18px; border-radius: 12px; }
+    button { padding: 10px 16px; font-size: 15px; border-radius: 8px; border: 0; cursor: pointer; margin-right: 8px; }
+    #login { background: #4f8cff; color: #fff; }
+    #logout { background: #2b303b; color: #fff; }
+    #save { background: #19a974; color: #fff; }
+    textarea { width: 100%; height: 140px; margin-top: 12px; background: #0f1115; color: #e6e8ec; border: 1px solid #2b303b; border-radius: 8px; padding: 10px; box-sizing: 100%; }
+    pre { background: #0f1115; padding: 12px; border-radius: 8px; overflow: auto; }
   </style>
 </head>
 <body>
-  <h3>Google Sign-In Test</h3>
-  <button id="login">Sign in with Google</button>
-  <button id="logout" style="display:none;">Sign out</button>
-  <pre id="status">Waiting...</pre>
+  <div class="box">
+    <h3>Meteor AI — Sync</h3>
+    <button id="login">Sign in with Google</button>
+    <button id="logout" style="display:none;">Sign out</button>
+    <button id="save" style="display:none;">Save to Cloud</button>
+    <textarea id="notes" placeholder="Sync notes / state..." disabled></textarea>
+    <pre id="status">Waiting...</pre>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyDM6brs9EsaTWE282y_SGrFSOwa-yd9a8M",
-      authDomain: "al-motoru-ac293.firebaseapp.com",
-      projectId: "al-motoru-ac293",
-      appId: "1:1040315408864:web:c928d3bbaf0d591581cb85"
+      authDomain: "meteorai-154ca.firebaseapp.com",
+      projectId: "meteorai-154ca",
+      storageBucket: "meteorai-154ca.appspot.com"
     };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
-    const statusEl = document.getElementById("status");
     const loginBtn = document.getElementById("login");
     const logoutBtn = document.getElementById("logout");
+    const saveBtn = document.getElementById("save");
+    const notesEl = document.getElementById("notes");
+    const statusEl = document.getElementById("status");
 
-    loginBtn.onclick = async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (e) {
-        statusEl.textContent = "Error: " + e.message;
-      }
+    loginBtn.onclick = () => signInWithPopup(auth, provider).catch(e => statusEl.textContent = e.message);
+    logoutBtn.onclick = () => signOut(auth);
+
+    saveBtn.onclick = async () => {
+      const user = auth.currentUser;
+      if (!user) return;
+      await setDoc(doc(db, "users", user.uid), {
+        notes: notesEl.value,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      statusEl.textContent = "Saved to Firestore.";
     };
 
-    logoutBtn.onclick = async () => {
-      await signOut(auth);
-    };
-
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       if (user) {
         loginBtn.style.display = "none";
         logoutBtn.style.display = "inline-block";
-        statusEl.textContent = "Signed in: " + (user.email || user.uid);
+        saveBtn.style.display = "inline-block";
+        notesEl.disabled = false;
+        const snap = await getDoc(doc(db, "users", user.uid));
+        notesEl.value = snap.exists() ? (snap.data().notes || "") : "";
+        statusEl.textContent = "Signed in: " + user.email;
       } else {
         loginBtn.style.display = "inline-block";
         logoutBtn.style.display = "none";
-        statusEl.textContent = "Signed out / Waiting...";
+        saveBtn.style.display = "none";
+        notesEl.disabled = true;
+        notesEl.value = "";
+        statusEl.textContent = "Signed out.";
       }
     });
   </script>
